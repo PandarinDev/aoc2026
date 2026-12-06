@@ -3,36 +3,6 @@ package com.pandarin
 import kotlin.math.min
 
 private const val WILDCARD = '?'
-private val COLORS = listOf('r', 'o', 'y', 'g', 'b', 'v')
-
-private fun spanSequence(sequence: String): List<String> {
-    // If there is no wildcard simply return the sequence
-    val wildcardIndex = sequence.indexOf(WILDCARD)
-    if (wildcardIndex == -1) {
-        return listOf(sequence)
-    }
-
-    // Otherwise substitute the first wildcard and recurse
-    return COLORS.flatMap {
-        spanSequence(sequence.replaceRange(wildcardIndex..wildcardIndex, it.toString()))
-    }
-}
-
-private fun sequenceGenerator(entry: String) = iterator {
-    var startIdx = 0
-    var length = 1
-    while (startIdx < entry.length) {
-        while (startIdx + length < entry.length) {
-            val rawSequence = entry.substring(startIdx, startIdx + length)
-            val spannedSequence = spanSequence(rawSequence)
-            spannedSequence.forEach { yield(it) }
-            length += 1
-        }
-        startIdx += 1
-        length = 1
-    }
-    yield(entry)
-}
 
 private fun matches(entry: String, sequence: String): Boolean {
     if (entry == sequence) {
@@ -57,24 +27,43 @@ private fun matches(entry: String, sequence: String): Boolean {
     return true
 }
 
-private fun findShortestSequence(entry: String): Int {
-    val generator = sequenceGenerator(entry)
-    var shortestSequence: String? = null
-    while (generator.hasNext()) {
-        val sequence = generator.next()
-        if (matches(entry, sequence) && (shortestSequence == null || sequence.length < shortestSequence.length)) {
-            shortestSequence = sequence
+private fun resolveWildcards(entry: String, sequence: String): String {
+    val wildcardIndices = sequence.withIndex().filter { it.value == WILDCARD }.map { it.index }
+    val substitutions = mutableMapOf<Int, Char>()
+    for (wildcardIndex in wildcardIndices) {
+        var startIndex = sequence.length
+        while (startIndex <= entry.length) {
+            val window = entry.substring(startIndex, min(startIndex + sequence.length, entry.length))
+            if (wildcardIndex < window.length && window[wildcardIndex] != WILDCARD) {
+                substitutions[wildcardIndex] = window[wildcardIndex]
+                break
+            }
+            startIndex += sequence.length
         }
     }
-    // Fall back to entry length as entry always matches itself
-    return shortestSequence?.length ?: entry.length
+    return substitutions
+        .map { it.key to it.value }
+        .fold(sequence) { acc, subst -> acc.replaceRange(subst.first..subst.first, subst.second.toString()) }
+}
+
+private fun findShortestSequence(entry: String): Int {
+    if (entry.isEmpty()) throw IllegalArgumentException("Entry must not be empty")
+    var length = 1
+    while (length <= entry.length) {
+        val sequence = entry.substring(0, length)
+        val resolved = resolveWildcards(entry, sequence)
+        if (matches(entry, resolved)) {
+            return length
+        }
+        length += 1
+    }
+    return entry.length
 }
 
 fun main() {
     val entries = readInput("/day04.txt")
     val part1Result = entries.sumOf { findShortestSequence(it) }
     println("Day04#Part1: $part1Result")
-    // TODO: Part2 currently runs out of memory - spanning needs to be replaced with something more clever
     val part2Result = findShortestSequence(entries.joinToString(""))
     println("Day04#Part2: $part2Result")
 }
