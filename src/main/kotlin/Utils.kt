@@ -18,7 +18,16 @@ fun <T> combinations(container: Iterable<T>): List<Pair<T, T>> {
     return result
 }
 
-fun <T> choose(container: Iterable<T>, n: Int): List<List<T>> {
-    // TODO: implement
-    return emptyList()
+fun <T> List<T>.permutationsWithRepetition(n: Int): Sequence<List<T>> = sequence {
+    require(n >= 0) { "n must be non-negative" }
+    if (n == 0) {
+        yield(emptyList())
+        return@sequence
+    }
+
+    for (item in this@permutationsWithRepetition) {
+        for (perm in this@permutationsWithRepetition.permutationsWithRepetition(n - 1)) {
+            yield(listOf(item) + perm)
+        }
+    }
 }
