@@ -73,5 +73,8 @@ private fun findShortestSequence(entry: String): Int {
 fun main() {
     val entries = readInput("/day04.txt")
     val part1Result = entries.sumOf { findShortestSequence(it) }
-    println("Day01#Part1: $part1Result")
+    println("Day04#Part1: $part1Result")
+    // TODO: Part2 currently runs out of memory - spanning needs to be replaced with something more clever
+    val part2Result = findShortestSequence(entries.joinToString(""))
+    println("Day04#Part2: $part2Result")
 }
