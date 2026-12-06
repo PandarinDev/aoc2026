@@ -17,3 +17,8 @@ fun <T> combinations(container: Iterable<T>): List<Pair<T, T>> {
     }
     return result
 }
+
+fun <T> choose(container: Iterable<T>, n: Int): List<List<T>> {
+    // TODO: implement
+    return emptyList()
+}
