@@ -18,16 +18,21 @@ fun <T> combinations(container: Iterable<T>): List<Pair<T, T>> {
     return result
 }
 
-fun <T> List<T>.permutationsWithRepetition(n: Int): Sequence<List<T>> = sequence {
-    require(n >= 0) { "n must be non-negative" }
-    if (n == 0) {
-        yield(emptyList())
-        return@sequence
-    }
-
-    for (item in this@permutationsWithRepetition) {
-        for (perm in this@permutationsWithRepetition.permutationsWithRepetition(n - 1)) {
-            yield(listOf(item) + perm)
+fun <T> conditionalPermutationsWithRepetition(container: List<T>, condition: (List<T>) -> Boolean) = sequence {
+    val prefixes = ArrayDeque<List<T>>()
+    prefixes.add(emptyList())
+    while (prefixes.isNotEmpty()) {
+        val prefix = prefixes.removeFirst()
+        for (item in container) {
+            val branch = prefix + item
+            if (condition(branch)) {
+                yield(branch)
+                prefixes.addLast(branch)
+            }
         }
     }
+}
+
+fun <T> permutationsWithRepetition(container: List<T>, n: Int) = conditionalPermutationsWithRepetition(container) {
+    it.size <= n
 }

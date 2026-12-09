@@ -61,12 +61,31 @@ private fun parseOperation(operation: String): Operation {
     return Operation.Append(unwrapped.toInt())
 }
 
+private fun permutationValue(permutation: List<Operation>) =
+    permutation.fold(0) { acc, curr -> curr.execute(acc) }
+
+private fun keepBranch(permutation: List<Operation>, resultCache: MutableSet<Int>): Boolean {
+    val value = permutationValue(permutation)
+    // If we have already seen the value prune the branch as otherwise it will lead to infinite repetition
+    if (resultCache.contains(value)) {
+        return false
+    }
+    resultCache.add(value)
+    // Assert that the permutation value must fit onto the screen
+    return value.toString().length <= 4
+}
+
 fun main() {
     val operations = readInput("/day05.txt")[0].split(' ').map { parseOperation(it) }
-    val permutations = operations.permutationsWithRepetition(3)
-    val result = permutations
-        .map { it.fold(0) { acc, curr -> curr.execute(acc) } }
+    val permutations = permutationsWithRepetition(operations, 3)
+    val part1Result = permutations
+        .map(::permutationValue)
         .distinct()
         .sum()
-    println("Day05#Part1: $result")
+    println("Day05#Part1: $part1Result")
+
+    val resultCache = mutableSetOf<Int>()
+    val validPermutations = conditionalPermutationsWithRepetition(operations) { keepBranch(it, resultCache) }
+    val part2Result = validPermutations.sumOf(::permutationValue)
+    println("Day05#Part2: $part2Result")
 }
