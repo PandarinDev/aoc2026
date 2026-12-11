@@ -28,8 +28,15 @@ private data class Graph(
     val edges: Set<Edge>
 ) {
 
-    fun edgesFrom(n: Int) = edges.filter { it.first == n || it.second == n }
-    fun numEdges(n: Int) = edges.count { it.first == n || it.second == n }
+    private val edgeCache = mutableMapOf<Int, List<Edge>>()
+
+    fun cornerNodes(): List<Int> = values.filter { numEdges(it) == 2 }
+
+    fun edgesFrom(n: Int): List<Edge> {
+        return edgeCache.computeIfAbsent(n) { edges.filter { it.first == n || it.second == n } }
+    }
+
+    fun numEdges(n: Int) = edgesFrom(n).size
 
 }
 
@@ -49,7 +56,7 @@ private fun parseGraph(nodes: List<Node>): Graph {
     return Graph(values, edges)
 }
 
-private fun numStepsBetween(start: Int, destination: Int, graph: Graph): Int {
+private fun shortestPath(start: Int, destination: Int, graph: Graph): Int {
     if (start == destination) return 0
 
     val observedEdges = mutableSetOf<Edge>()
@@ -58,17 +65,8 @@ private fun numStepsBetween(start: Int, destination: Int, graph: Graph): Int {
     while (queue.isNotEmpty()) {
         val prefix = queue.removeFirst()
         val lastValue = prefix.last()
-        val lastValueEdges = graph.numEdges(lastValue)
         val newEdges = graph
             .edgesFrom(lastValue)
-            .filter {
-                val newValue = if (it.first == lastValue) it.second else it.first
-                val requiredEdges = when (lastValueEdges) {
-                    2 -> 3
-                    else -> 4
-                }
-                graph.numEdges(newValue) == requiredEdges
-            }
             .filter { !observedEdges.contains(it) }
         for (edge in newEdges) {
             if (edge.first == destination || edge.second == destination) {
@@ -84,12 +82,12 @@ private fun numStepsBetween(start: Int, destination: Int, graph: Graph): Int {
 
 fun main() {
     val graph = parseGraph(readInput("/day06.txt").map { parseNode(it.trimEnd()) })
-    // Any corner node should do as distance from corners should be equal in a grid
-    val cornerNode = graph.values.firstOrNull { graph.numEdges(it) == 2 } ?:
-        throw IllegalStateException("No corner node")
-    // Find the node with 4 edges that we can traverse to in the most amount of steps
-    val centerNode = graph.values.asSequence()
-        .filter { graph.numEdges(it) == 4 }
-        .maxBy { numStepsBetween(cornerNode, it, graph) }
-    println(centerNode)
+
+    // The center node is equally far away from each corner
+    val cornerNodes = graph.cornerNodes()
+    val result = graph.values.first { value ->
+        val distances = cornerNodes.map { corner -> shortestPath(value, corner, graph) }
+        distances.withIndex().drop(1).all { (i, value) -> value == distances[i - 1] }
+    }
+    println(result)
 }
