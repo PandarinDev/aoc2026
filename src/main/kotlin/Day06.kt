@@ -48,11 +48,11 @@ private fun parseNode(entry: String): Node {
 }
 
 private fun parseGraph(nodes: List<Node>): Graph {
-    val values = nodes.map { it.value }.toSet()
     val edges = nodes.flatMap { node -> node.connections
         .map { connection -> node.value to connection }
         .map { Edge(it.first, it.second) }
     }.toSet()
+    val values = edges.flatMap { listOf(it.first, it.second) }.toSet()
     return Graph(values, edges)
 }
 
@@ -70,7 +70,7 @@ private fun shortestPath(start: Int, destination: Int, graph: Graph): Int {
             .filter { !observedEdges.contains(it) }
         for (edge in newEdges) {
             if (edge.first == destination || edge.second == destination) {
-                return prefix.size + 1
+                return prefix.size
             }
             observedEdges.add(edge)
             val newValue = if (edge.first == lastValue) edge.second else edge.first
@@ -85,9 +85,9 @@ fun main() {
 
     // The center node is equally far away from each corner
     val cornerNodes = graph.cornerNodes()
-    val result = graph.values.first { value ->
+    val centerNode = graph.values.first { value ->
         val distances = cornerNodes.map { corner -> shortestPath(value, corner, graph) }
         distances.withIndex().drop(1).all { (i, value) -> value == distances[i - 1] }
     }
-    println(result)
+    println("Day06#Part1: $centerNode")
 }

@@ -6,6 +6,11 @@ fun readInput(filePath: String) =
         .split("\n")
         .filter { it.isNotBlank() }
 
+data class Coordinate(val x: Int, val y: Int) {
+    operator fun minus(other: Coordinate) = Coordinate(x - other.x, y - other.y)
+    operator fun plus(other: Coordinate) = Coordinate(x + other.x, y + other.y)
+}
+
 fun <T> combinations(container: Iterable<T>): List<Pair<T, T>> {
     val result = mutableListOf<Pair<T, T>>()
     container.withIndex().forEach { first ->

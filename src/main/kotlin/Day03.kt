@@ -6,11 +6,6 @@ private const val TREE = '#'
 
 private typealias Square = Set<Coordinate>
 
-private data class Coordinate(val x: Int, val y: Int) {
-    operator fun minus(other: Coordinate) = Coordinate(x - other.x, y - other.y)
-    operator fun plus(other: Coordinate) = Coordinate(x + other.x, y + other.y)
-}
-
 private fun solveForCombinations(trees: Set<Coordinate>, combinations: List<Pair<Coordinate, Coordinate>>): Int {
     val countedSquares = mutableSetOf<Square>()
     var result = 0
